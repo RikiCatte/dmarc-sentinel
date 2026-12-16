@@ -1,9 +1,10 @@
 """Resident evaluation loop, alert dispatch and weekly recap.
 
 The notifier wakes every LOOP_SECONDS, writes a heartbeat file (used by
-the Docker healthcheck), and runs one evaluation cycle per day at
-check_hour. A cycle is retried every wake until it succeeds, so a
-temporary parse-dmarc outage delays alerts but never loses them.
+the Docker healthcheck), pings the dead-man healthcheck URL, and runs one
+evaluation cycle per day at check_hour. A cycle is retried every wake
+until it succeeds, so a temporary parse-dmarc outage delays alerts but
+never loses them.
 """
 
 from __future__ import annotations
@@ -201,8 +202,6 @@ def _run_cycle(
         _dispatch_alert(config, state, alert)
 
     state.set_meta("last_eval_date", now.date().isoformat())
-    if config.healthcheck_ping_url and not notify.ping_healthcheck(config.healthcheck_ping_url):
-        log.warning("healthcheck ping failed (continuing)")
     log.info(
         "evaluation cycle done: %s reports, %s messages, compliance %s%%",
         stats.get("total_reports", "?"),
@@ -374,6 +373,8 @@ def run(config: Config) -> int:
     )
     while True:
         _write_heartbeat(config)
+        if config.healthcheck_ping_url and not notify.ping_healthcheck(config.healthcheck_ping_url):
+            log.warning("healthcheck ping failed (continuing)")
         now = datetime.now(tz)
         try:
             data = _maybe_evaluate(config, now, state, client, allowlist, geo)
