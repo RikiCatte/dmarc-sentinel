@@ -74,8 +74,8 @@ cd dmarc-sentinel
 cp .env.example .env
 cp config.json.example config.json
 cp allowlist.txt.example allowlist.txt
-# edit .env and config.json (see the reference tables below), then replace
-# the placeholder ranges in allowlist.txt with your real sending sources
+# edit .env and config.json (see the reference tables below), then add your
+# real sending sources to allowlist.txt (the template ships empty)
 
 # 2. Prepare the data directories
 #    (parse-dmarc runs as an unprivileged uid and needs a writable bind mount)
@@ -175,9 +175,9 @@ line, `#` starts a comment). It drives two rules:
   trusted sender.
 
 Start from the committed template with `cp allowlist.txt.example
-allowlist.txt` (the real file is gitignored), then replace the placeholder
-ranges with your own infrastructure and add legitimate senders as you
-discover them.
+allowlist.txt` (the real file is gitignored). The template ships empty on
+purpose: add the IPs/CIDRs of your own infrastructure and legitimate
+senders as you discover them.
 
 ## GeoIP (optional)
 

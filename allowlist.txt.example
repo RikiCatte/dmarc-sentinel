@@ -1,4 +1,4 @@
-# Example allowlist — copy to allowlist.txt and replace with your real senders.
+# Example allowlist — copy to allowlist.txt and add your real sending sources.
 #
 # One IP or CIDR per line. Lines starting with '#' are comments.
 #
@@ -6,9 +6,10 @@
 # - Sources INSIDE this list that FAIL DMARC also trigger an alert
 #   (a legitimate sender misconfigured).
 #
-# The ranges below are RFC 5737 documentation addresses (203.0.113.0/24,
-# 198.51.100.0/24, 192.0.2.0/24). They are examples only and match no real
-# mail server. Replace them with the IPs/CIDRs of your own mail providers.
-203.0.113.0/24
-198.51.100.0/24
-192.0.2.0/24
+# This template ships with NO active entries on purpose: a fresh copy must not
+# silently whitelist anything nobody vetted. Add the IPs/CIDRs of your own mail
+# providers. For reference, the RFC 5737 documentation ranges below are example
+# formats only — they match no real mail server:
+# 203.0.113.0/24
+# 198.51.100.0/24
+# 192.0.2.0/24
