@@ -2,6 +2,9 @@
 .env
 config.json
 
+# Local allowlist with real sending sources (template: allowlist.txt.example)
+allowlist.txt
+
 # Runtime data (SQLite state, GeoIP database)
 data/
 *.mmdb
