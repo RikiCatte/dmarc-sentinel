@@ -26,7 +26,7 @@ No Elasticsearch, no Grafana, no SaaS. The whole stack runs in roughly
                           ▼
               ┌───────────────────────┐
               │  parse-dmarc (pinned) │  SQLite storage + web dashboard
-              │  http://127.0.0.1:8080│  (loopback only — access via VPN)
+              │  http://127.0.0.1:8081│  (loopback only — access via VPN)
               └───────────┬───────────┘
                           │ local REST API
                           ▼
@@ -88,9 +88,9 @@ docker compose ps
 docker compose logs -f parse-dmarc   # watch the first IMAP fetch / backfill
 ```
 
-The dashboard is published on `127.0.0.1:8080` — loopback only, because
+The dashboard is published on `127.0.0.1:8081` — loopback only, because
 parse-dmarc has no authentication. Reach it from your LAN/VPN with an SSH
-tunnel (`ssh -L 8080:127.0.0.1:8080 your-server`) or a reverse proxy you
+tunnel (`ssh -L 8081:127.0.0.1:8081 your-server`) or a reverse proxy you
 trust. **Never expose it to the internet as-is.**
 
 Test your notification channels at any time:
@@ -208,7 +208,7 @@ dead-man ping. Container crashes are covered by `restart: unless-stopped`.
 | Restart | `docker compose restart` |
 | Update parse-dmarc | Bump the pinned tag in `compose.yaml`, then `docker compose up -d` |
 | State | `data/notifier-state.db` (SQLite: seen sources, alert log, schedule) |
-| Dashboard | `http://127.0.0.1:8080` (SSH tunnel recommended) |
+| Dashboard | `http://127.0.0.1:8081` (SSH tunnel recommended) |
 
 The notifier wakes every 10 minutes, writes a heartbeat file (used by the
 Docker healthcheck), and runs one evaluation cycle per day at `check_hour`.
