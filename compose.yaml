@@ -1,0 +1,40 @@
+name: dmarc-sentinel
+
+services:
+  parse-dmarc:
+    image: dmarcguard/parse-dmarc:v1.7.3
+    container_name: dmarc-sentinel-parse-dmarc
+    restart: unless-stopped
+    environment:
+      IMAP_HOST: ${IMAP_HOST}
+      IMAP_PORT: ${IMAP_PORT}
+      IMAP_USERNAME: ${IMAP_USERNAME}
+      IMAP_PASSWORD: ${IMAP_PASSWORD}
+      FETCH_INTERVAL: "3600"
+    volumes:
+      - ./data/parse-dmarc:/data
+    ports:
+      - "127.0.0.1:8080:8080"
+
+  notifier:
+    build: .
+    container_name: dmarc-sentinel-notifier
+    restart: unless-stopped
+    depends_on:
+      - parse-dmarc
+    environment:
+      CONFIG_FILE: /config/config.json
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL}
+      HEALTHCHECK_PING_URL: ${HEALTHCHECK_PING_URL}
+    volumes:
+      - ./config.json:/config/config.json:ro
+      - ./allowlist.txt:/config/allowlist.txt:ro
+      - ./data:/data
+      - ./data/geoip:/geoip:ro
+    healthcheck:
+      test: ["CMD", "python", "-m", "dmarc_sentinel", "--health"]
+      interval: 120s
+      timeout: 15s
+      retries: 3
+      start_period: 60s

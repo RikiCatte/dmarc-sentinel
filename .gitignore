@@ -1,0 +1,16 @@
+# Secrets and local configuration
+.env
+config.json
+
+# Runtime data (SQLite state, GeoIP database)
+data/
+*.mmdb
+*.sqlite
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.venv/

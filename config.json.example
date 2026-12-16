@@ -1,0 +1,32 @@
+{
+  "parse_dmarc_url": "http://parse-dmarc:8080",
+  "domain": "example.com",
+  "notify": {
+    "discord_enabled": true,
+    "email_enabled": false
+  },
+  "smtp": {
+    "host": "smtp.gmail.com",
+    "port": 587,
+    "security": "starttls",
+    "from": "alice@example.com"
+  },
+  "alert_email_to": "bob@example.com",
+  "rules": {
+    "new_source_enabled": true,
+    "known_source_failure_enabled": true,
+    "compliance_enabled": true,
+    "compliance_threshold_percent": 90,
+    "no_report_enabled": true,
+    "no_report_days": 14
+  },
+  "recap": {
+    "enabled": true,
+    "weekday": "monday",
+    "hour": 8
+  },
+  "check_hour": 8,
+  "timezone": "Europe/Rome",
+  "allowlist_file": "/config/allowlist.txt",
+  "geoip_db_path": "/geoip/GeoLite2-Country.mmdb"
+}
