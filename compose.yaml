@@ -10,6 +10,7 @@ services:
       IMAP_PORT: ${IMAP_PORT}
       IMAP_USERNAME: ${IMAP_USERNAME}
       IMAP_PASSWORD: ${IMAP_PASSWORD}
+      IMAP_PROCESSED_MAILBOX: ${IMAP_PROCESSED_MAILBOX}
       FETCH_INTERVAL: "3600"
     volumes:
       - ./data/parse-dmarc:/data

@@ -115,6 +115,7 @@ the repository.
 | `IMAP_PORT` | yes | IMAP port (usually `993`) |
 | `IMAP_USERNAME` | yes | Mailbox address, e.g. `dmarc-reports@example.com` |
 | `IMAP_PASSWORD` | yes | Mailbox password (consider a dedicated account) |
+| `IMAP_PROCESSED_MAILBOX` | no | Folder where processed messages are moved (created automatically; empty = leave them in INBOX marked as read) |
 | `SMTP_USERNAME` | for email alerts | SMTP login user (often the sender address) |
 | `SMTP_PASSWORD` | for email alerts | SMTP password / app password (see below) |
 | `DISCORD_WEBHOOK_URL` | for Discord | Discord webhook URL (channel → Integrations → Webhooks). Empty disables Discord |
