@@ -26,7 +26,7 @@ No Elasticsearch, no Grafana, no SaaS. The whole stack runs in roughly
                           ▼
               ┌───────────────────────┐
               │  parse-dmarc (pinned) │  SQLite storage + web dashboard
-              │  http://127.0.0.1:8081│  (loopback only — access via VPN)
+              │  http://127.0.0.1:8100│  (loopback default; bind a LAN IP to expose)
               └───────────┬───────────┘
                           │ local REST API
                           ▼
@@ -73,7 +73,9 @@ cd dmarc-sentinel
 # 1. Create your configuration files
 cp .env.example .env
 cp config.json.example config.json
-# edit both files (see the reference tables below)
+cp allowlist.txt.example allowlist.txt
+# edit .env and config.json (see the reference tables below), then replace
+# the placeholder ranges in allowlist.txt with your real sending sources
 
 # 2. Prepare the data directories
 #    (parse-dmarc runs as an unprivileged uid and needs a writable bind mount)
@@ -88,10 +90,11 @@ docker compose ps
 docker compose logs -f parse-dmarc   # watch the first IMAP fetch / backfill
 ```
 
-The dashboard is published on `127.0.0.1:8081` — loopback only, because
-parse-dmarc has no authentication. Reach it from your LAN/VPN with an SSH
-tunnel (`ssh -L 8081:127.0.0.1:8081 your-server`) or a reverse proxy you
-trust. **Never expose it to the internet as-is.**
+The dashboard is published on port `8100`. By default it binds to
+`127.0.0.1` (loopback only), because parse-dmarc has no authentication. To
+reach it from your LAN, set `DMARC_DASHBOARD_BIND` in `.env` to a LAN IP
+(e.g. `192.168.4.2`), or use an SSH tunnel (`ssh -L 8100:127.0.0.1:8100
+your-server`). **Never expose it to the internet as-is.**
 
 Test your notification channels at any time:
 
@@ -117,6 +120,7 @@ the repository.
 | `DISCORD_WEBHOOK_URL` | for Discord | Discord webhook URL (channel → Integrations → Webhooks). Empty disables Discord |
 | `MAXMIND_LICENSE_KEY` | optional | Only used by `scripts/download-geoip.py`, never at runtime |
 | `HEALTHCHECK_PING_URL` | optional | healthchecks.io-style dead-man ping URL. Empty disables the ping |
+| `DMARC_DASHBOARD_BIND` | optional | Host IP the dashboard binds to (default `127.0.0.1`; set a LAN IP to expose it locally) |
 
 ### `config.json` — operational settings
 
@@ -169,8 +173,9 @@ line, `#` starts a comment). It drives two rules:
 - an IP **inside** the list that fails DMARC alerts as a misconfigured
   trusted sender.
 
-The committed file ships with the Migadu SMTP relay ranges as an example.
-Replace them with your own infrastructure and add legitimate senders as you
+Start from the committed template with `cp allowlist.txt.example
+allowlist.txt` (the real file is gitignored), then replace the placeholder
+ranges with your own infrastructure and add legitimate senders as you
 discover them.
 
 ## GeoIP (optional)
@@ -187,11 +192,12 @@ database everything still works; alerts simply omit the country.
 
 ## Dead-man switch (healthchecks)
 
-If `HEALTHCHECK_PING_URL` is set, the notifier pings it after every
-successful daily evaluation cycle. Create a check on your
-[healthchecks](https://healthchecks.io) instance with a grace period of at
-least **50 hours** (the notifier evaluates once per day; two missed cycles
-should still be tolerated), then use its ping URL. You get alerted when the
+If `HEALTHCHECK_PING_URL` is set, the notifier pings it on every loop wake
+(every 10 minutes), so the check is a true heartbeat: it goes down only if
+the notifier stops pinging. Create a check on your
+[healthchecks](https://healthchecks.io) instance with a **timeout of about
+15 minutes** and a **grace of about 10 minutes** (marked down after roughly
+25 minutes without a ping), then use its ping URL. You get alerted when the
 whole pipeline stops — including parse-dmarc itself, whose API the notifier
 depends on.
 
@@ -208,12 +214,13 @@ dead-man ping. Container crashes are covered by `restart: unless-stopped`.
 | Restart | `docker compose restart` |
 | Update parse-dmarc | Bump the pinned tag in `compose.yaml`, then `docker compose up -d` |
 | State | `data/notifier-state.db` (SQLite: seen sources, alert log, schedule) |
-| Dashboard | `http://127.0.0.1:8081` (SSH tunnel recommended) |
+| Dashboard | `http://127.0.0.1:8100` (set `DMARC_DASHBOARD_BIND` for LAN) |
 
 The notifier wakes every 10 minutes, writes a heartbeat file (used by the
-Docker healthcheck), and runs one evaluation cycle per day at `check_hour`.
-A failed cycle is retried every 10 minutes until it succeeds, so a temporary
-parse-dmarc outage delays alerts but never loses them.
+Docker healthcheck), pings the dead-man URL, and runs one evaluation cycle
+per day at `check_hour`. A failed cycle is retried every 10 minutes until it
+succeeds, so a temporary parse-dmarc outage delays alerts but never loses
+them.
 
 ## Multiple domains
 
