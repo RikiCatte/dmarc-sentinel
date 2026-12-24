@@ -2,7 +2,10 @@ name: dmarc-sentinel
 
 services:
   parse-dmarc:
-    image: dmarcguard/parse-dmarc:v1.7.3
+    build:
+      context: .
+      dockerfile: parse-dmarc.Dockerfile
+    image: dmarc-sentinel/parse-dmarc:v1.7.3
     container_name: dmarc-sentinel-parse-dmarc
     restart: unless-stopped
     environment:
@@ -16,6 +19,12 @@ services:
       - ./data/parse-dmarc:/data
     ports:
       - "${DMARC_DASHBOARD_BIND:-127.0.0.1}:8100:8080"
+    healthcheck:
+      test: ["CMD", "python", "/app/parse-dmarc-gate.py", "--health"]
+      interval: 120s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
 
   notifier:
     build: .
