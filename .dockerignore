@@ -1,0 +1,15 @@
+# Keep the build context small and secret-free; never exclude src/,
+# scripts/parse-dmarc-gate.py, parse-dmarc.Dockerfile or Dockerfile.
+.git
+.venv
+.github
+.pytest_cache
+.ruff_cache
+__pycache__
+**/__pycache__
+*.pyc
+data
+tests
+.env
+config.json
+allowlist.txt

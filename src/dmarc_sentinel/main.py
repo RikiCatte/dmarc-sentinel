@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from dmarc_sentinel import notify, rules
+from dmarc_sentinel import notify, preflight, rules
 from dmarc_sentinel.client import ParseDmarcClient, ParseDmarcError
 from dmarc_sentinel.config import Config, ConfigError, load_config
 from dmarc_sentinel.geoip import GeoIPLookup
@@ -359,6 +359,10 @@ def run(config: Config) -> int:
     except OSError as exc:
         log.error("cannot read allowlist file %s: %s", config.allowlist_file, exc)
         return 1
+    # Dependency gate: drop the heartbeat so --health reports unhealthy while
+    # blocking dependencies (parse-dmarc API, Discord, SMTP) are still down.
+    Path(config.heartbeat_file).unlink(missing_ok=True)
+    preflight.wait_for_dependencies(config)
     state = State(config.state_db_path)
     geo = GeoIPLookup(config.geoip_db_path)
     client = ParseDmarcClient(config.parse_dmarc_url)

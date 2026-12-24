@@ -87,7 +87,7 @@ docker compose up -d --build
 
 # 4. Verify
 docker compose ps
-docker compose logs -f parse-dmarc   # watch the first IMAP fetch / backfill
+docker compose logs -f parse-dmarc   # watch the startup gate, then the first IMAP fetch/backfill
 ```
 
 The dashboard is published on port `8100`. By default it binds to
@@ -202,9 +202,29 @@ the notifier stops pinging. Create a check on your
 whole pipeline stops — including parse-dmarc itself, whose API the notifier
 depends on.
 
-Note: parse-dmarc ships as a `FROM scratch` image without a shell, so it has
-no Docker healthcheck of its own; its health is observed through this
-dead-man ping. Container crashes are covered by `restart: unless-stopped`.
+Note: parse-dmarc runs from a wrapper image that adds a Docker healthcheck
+(probing its own API); see the startup gate section below. Container crashes
+are covered by `restart: unless-stopped`.
+
+## Startup dependency gate
+
+Both containers refuse to do any work until their blocking dependencies are
+up and working. While waiting they log a warning every 15 seconds and retry,
+and the notifier holds back its heartbeat file, so Docker reports the
+container as **unhealthy** instead of silently half-working.
+
+| Container | Blocking (startup waits) | Warning only (never blocks) |
+|-----------|--------------------------|------------------------------|
+| parse-dmarc | IMAP server reachable and `IMAP_USERNAME`/`IMAP_PASSWORD` accepted (login + INBOX select) | — |
+| notifier | parse-dmarc API (`parse_dmarc_url`), Discord webhook (when `discord_enabled`), SMTP login (when `email_enabled`) | GeoIP database missing, healthcheck ping failure |
+
+The parse-dmarc gate lives in `scripts/parse-dmarc-gate.py`, shipped in a
+thin wrapper image (`parse-dmarc.Dockerfile`) around the upstream distroless
+binary: it polls IMAP, then `exec`s the real binary — so the running process
+is exactly upstream parse-dmarc. Secrets (IMAP/SMTP passwords, webhook URL)
+are never logged. Probes that succeed are cached and not repeated; a
+dependency that comes back later is picked up within seconds without a
+container restart.
 
 ## Operations
 
